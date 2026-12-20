@@ -27,11 +27,11 @@ jobs:
           cp "Daftar-Gharardad-Financial-Fixed.html" project/app/src/main/assets/index.html
           cp "Daftar-Gharardad-Financial-Fixed.html" project/index.html
 
-      - name: Apply approved blue-gray brand icon
+      - name: Apply approved brand icon and smaller splash logo
         run: |
           python -m pip install --quiet pillow
           python - <<'PY'
-          import re, base64
+          import re, base64, json
           from pathlib import Path
           from PIL import Image
           html = Path("Daftar-Gharardad-Financial-Fixed.html").read_text(encoding="utf-8")
@@ -54,15 +54,18 @@ jobs:
               icon.save(folder / "ic_launcher_round.png", optimize=True)
           fg = image.resize((432,432), Image.Resampling.LANCZOS)
           fg.save(res / "drawable/ic_launcher_foreground.png", optimize=True)
-          splash = image.resize((512,512), Image.Resampling.LANCZOS)
-          (res / "drawable-nodpi").mkdir(parents=True, exist_ok=True)
-          splash.save(res / "drawable-nodpi/splash_logo.png", optimize=True)
+          # Keep the splash canvas fixed but scale the artwork down to 72%.
+          splash_canvas = Image.new("RGBA", (512,512), (255,255,255,255))
+          splash_art = image.resize((368,368), Image.Resampling.LANCZOS)
+          splash_canvas.alpha_composite(splash_art, ((512-368)//2, (512-368)//2))
+          splash_dir = res / "drawable-nodpi"
+          splash_dir.mkdir(parents=True, exist_ok=True)
+          splash_canvas.save(splash_dir / "splash_logo.png", optimize=True)
           manifest = {
               "name":"دفتر قراردادها","short_name":"قراردادها","start_url":"./index.html",
               "display":"standalone","background_color":"#f5f6f8","theme_color":"#526F86",
               "icons":[{"src":"brand-logo.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]
           }
-          import json
           for path in [project / "manifest.json", assets / "manifest.json"]:
               path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
           PY
@@ -70,8 +73,8 @@ jobs:
       - name: Set app version
         working-directory: project
         run: |
-          sed -i "s/versionCode 2/versionCode 4/" app/build.gradle
-          sed -i "s/versionName '2.0.0'/versionName '2.2.0'/" app/build.gradle
+          sed -i "s/versionCode 4/versionCode 5/" app/build.gradle
+          sed -i "s/versionName '2.2.0'/versionName '2.2.1'/" app/build.gradle
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -91,5 +94,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Daftar-Qarardad-APK-v2.2.0
+          name: Daftar-Qarardad-APK-v2.2.1
           path: project/app/build/outputs/apk/debug/app-debug.apk
