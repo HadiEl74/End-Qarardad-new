@@ -27,6 +27,12 @@ jobs:
           cp "Daftar-Gharardad-Financial-Fixed.html" project/app/src/main/assets/index.html
           cp "Daftar-Gharardad-Financial-Fixed.html" project/index.html
 
+      - name: Set app version
+        working-directory: project
+        run: |
+          sed -i "s/versionCode 2/versionCode 3/" app/build.gradle
+          sed -i "s/versionName '2.0.0'/versionName '2.1.0'/" app/build.gradle
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
