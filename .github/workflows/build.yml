@@ -41,8 +41,8 @@ jobs:
           from io import BytesIO
           source = Image.open(BytesIO(raw)).convert("RGBA")
           w, h = source.size
-          # Keep the original canvas, but scale the complete artwork to 65%.
-          art = source.resize((round(w * .65), round(h * .65)), Image.Resampling.LANCZOS)
+          # Keep the original canvas, but scale the complete artwork to 70%.
+          art = source.resize((round(w * .70), round(h * .70)), Image.Resampling.LANCZOS)
           logo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
           logo.alpha_composite(art, ((w-art.width)//2, (h-art.height)//2))
           project = Path("project")
@@ -73,9 +73,9 @@ jobs:
       - name: Set app version
         working-directory: project
         run: |
-          sed -i "s/versionCode 4/versionCode 6/" app/build.gradle
-          sed -i "s/versionName '2.2.0'/versionName '2.2.2'/" app/build.gradle
-          sed -i "s/versionName '2.2.1'/versionName '2.2.2'/" app/build.gradle
+          sed -i "s/versionCode 7/versionCode 6/" app/build.gradle
+          sed -i "s/versionName '2.2.3'/versionName '2.2.3'/" app/build.gradle
+          sed -i "s/versionName '2.2.3'/versionName '2.2.3'/" app/build.gradle
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -95,5 +95,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Daftar-Qarardad-APK-v2.2.2
+          name: Daftar-Qarardad-APK-v2.2.3
           path: project/app/build/outputs/apk/debug/app-debug.apk
