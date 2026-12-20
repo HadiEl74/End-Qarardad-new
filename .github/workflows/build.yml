@@ -22,6 +22,11 @@ jobs:
           mkdir project
           unzip -o "End File.zip" -d project
 
+      - name: Apply latest app interface
+        run: |
+          cp "Daftar-Gharardad-Financial-Fixed.html" project/app/src/main/assets/index.html
+          cp "Daftar-Gharardad-Financial-Fixed.html" project/index.html
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
