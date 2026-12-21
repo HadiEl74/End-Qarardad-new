@@ -120,16 +120,15 @@ jobs:
           test -s "$ANDROID_KEYSTORE_FILE"
           keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           cat > "$RUNNER_TEMP/signing.init.gradle" <<'GRADLE'
-          gradle.projectsEvaluated {
-              allprojects { p ->
-                  def androidExt = p.extensions.findByName('android')
-                  if (androidExt != null) {
-                      def ciSigning = androidExt.signingConfigs.findByName('ciRelease')
-                      if (ciSigning == null) ciSigning = androidExt.signingConfigs.create('ciRelease')
-                      ciSigning.storeFile = new File(System.getenv('ANDROID_KEYSTORE_FILE'))
-                      ciSigning.storePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
-                      ciSigning.keyAlias = System.getenv('ANDROID_KEY_ALIAS')
-                      ciSigning.keyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+          gradle.beforeProject { p ->
+              p.plugins.withId('com.android.application') {
+                  def androidExt = p.extensions.getByName('android')
+                  def ciSigning = androidExt.signingConfigs.create('ciRelease')
+                  ciSigning.storeFile = new File(System.getenv('ANDROID_KEYSTORE_FILE'))
+                  ciSigning.storePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                  ciSigning.keyAlias = System.getenv('ANDROID_KEY_ALIAS')
+                  ciSigning.keyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+                  p.afterEvaluate {
                       androidExt.buildTypes.getByName('release').signingConfig = ciSigning
                   }
               }
