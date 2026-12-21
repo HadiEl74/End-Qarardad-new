@@ -99,7 +99,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
 
       - name: ساخت نسخه امضاشده با کلید مالک
-        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
+        if: (github.event_name == 'push' || inputs.variant == 'release')
         working-directory: project
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -138,14 +138,14 @@ jobs:
           gradle --no-daemon -I "$RUNNER_TEMP/signing.init.gradle" :app:assembleRelease
 
       - name: نصب ابزار بررسی امضا
-        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
+        if: (github.event_name == 'push' || inputs.variant == 'release')
         run: |
           set -euo pipefail
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --install "platform-tools" "build-tools;36.0.0"
 
       - name: بررسی امضای نسخه نهایی
-        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
+        if: (github.event_name == 'push' || inputs.variant == 'release')
         working-directory: project
         run: |
           set -euo pipefail
@@ -165,7 +165,7 @@ jobs:
           retention-days: 7
 
       - name: بارگذاری APK نهایی امضاشده
-        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
+        if: (github.event_name == 'push' || inputs.variant == 'release')
         uses: actions/upload-artifact@v4
         with:
           name: Daftar-Qarardad-APK-release-v2
