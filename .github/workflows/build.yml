@@ -137,12 +137,17 @@ jobs:
           unset ANDROID_KEYSTORE_BASE64
           gradle --no-daemon -I "$RUNNER_TEMP/signing.init.gradle" :app:assembleRelease
 
-      - name: نصب ابزار بررسی امضا
+      - name: پیدا کردن ابزار بررسی امضا
         if: (github.event_name == 'push' || inputs.variant == 'release')
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager --install "platform-tools" "build-tools;36.0.0"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "ابزار بررسی امضا در محیط ساخت پیدا نشد."
+            exit 1
+          fi
+          echo "APKSIGNER_PATH=$APKSIGNER" >> "$GITHUB_ENV"
 
       - name: بررسی امضای نسخه نهایی
         if: (github.event_name == 'push' || inputs.variant == 'release')
@@ -151,9 +156,8 @@ jobs:
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -x "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          test -x "$APKSIGNER_PATH"
+          "$APKSIGNER_PATH" verify --verbose --print-certs "$APK"
 
       - name: بارگذاری APK آزمایشی
         if: github.event_name == 'push' || inputs.variant == 'debug'
