@@ -115,27 +115,18 @@ jobs:
           : "${ANDROID_KEY_ALIAS:?Secret ANDROID_KEY_ALIAS is missing}"
           : "${ANDROID_KEY_PASSWORD:?Secret ANDROID_KEY_PASSWORD is missing}"
           umask 077
-          trap 'rm -f "$ANDROID_KEYSTORE_FILE" "$RUNNER_TEMP/signing.init.gradle"' EXIT
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
           test -s "$ANDROID_KEYSTORE_FILE"
           keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          cat > "$RUNNER_TEMP/signing.init.gradle" <<'GRADLE'
-          gradle.beforeProject { p ->
-              p.plugins.withId('com.android.application') {
-                  def androidExt = p.extensions.getByName('android')
-                  def ciSigning = androidExt.signingConfigs.create('ciRelease')
-                  ciSigning.storeFile = new File(System.getenv('ANDROID_KEYSTORE_FILE'))
-                  ciSigning.storePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
-                  ciSigning.keyAlias = System.getenv('ANDROID_KEY_ALIAS')
-                  ciSigning.keyPassword = System.getenv('ANDROID_KEY_PASSWORD')
-                  p.afterEvaluate {
-                      androidExt.buildTypes.getByName('release').signingConfig = ciSigning
-                  }
-              }
-          }
-          GRADLE
-          unset ANDROID_KEYSTORE_BASE64
-          gradle --no-daemon -I "$RUNNER_TEMP/signing.init.gradle" :app:assembleRelease
+          gradle --no-daemon :app:assembleRelease
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$UNSIGNED_APK"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" sign --ks "$ANDROID_KEYSTORE_FILE" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out app/build/outputs/apk/release/app-release.apk "$UNSIGNED_APK"
+          test -s app/build/outputs/apk/release/app-release.apk
 
       - name: پیدا کردن ابزار بررسی امضا
         if: (github.event_name == 'push' || inputs.variant == 'release')
@@ -154,7 +145,7 @@ jobs:
         working-directory: project
         run: |
           set -uo pipefail
-          APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          APK="app/build/outputs/apk/release/app-release.apk"
           echo "مسیر فایل: ${APK:-پیدا نشد}"
           if [ -z "$APK" ] || [ ! -s "$APK" ]; then
             echo "خطا: فایل نسخه نهایی در پوشه خروجی پیدا نشد."
