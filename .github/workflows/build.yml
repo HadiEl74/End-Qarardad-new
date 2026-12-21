@@ -153,11 +153,31 @@ jobs:
         if: (github.event_name == 'push' || inputs.variant == 'release')
         working-directory: project
         run: |
-          set -euo pipefail
+          set -uo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
-          test -x "$APKSIGNER_PATH"
-          "$APKSIGNER_PATH" verify --verbose --print-certs "$APK"
+          echo "مسیر فایل: $APK"
+          if [ ! -s "$APK" ]; then
+            echo "خطا: فایل نسخه نهایی وجود ندارد یا خالی است."
+            exit 1
+          fi
+          if [ ! -x "$APKSIGNER_PATH" ]; then
+            echo "خطا: ابزار بررسی امضا قابل اجرا نیست: $APKSIGNER_PATH"
+            exit 1
+          fi
+          echo "نسخه ابزار:"
+          "$APKSIGNER_PATH" version || true
+          echo "بررسی سلامت فایل APK:"
+          unzip -t "$APK" || true
+          echo "گزارش بررسی امضا:"
+          set +e
+          "$APKSIGNER_PATH" verify --verbose --print-certs "$APK" 2>&1
+          VERIFY_STATUS=$?
+          set -e
+          echo "کد نتیجه بررسی امضا: $VERIFY_STATUS"
+          if [ "$VERIFY_STATUS" -ne 0 ]; then
+            echo "بررسی امضای نسخه نهایی ناموفق بود؛ گزارش بالا علت را مشخص می‌کند."
+            exit "$VERIFY_STATUS"
+          fi
 
       - name: بارگذاری APK آزمایشی
         if: github.event_name == 'push' || inputs.variant == 'debug'
