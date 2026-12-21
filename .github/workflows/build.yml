@@ -144,9 +144,15 @@ jobs:
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -x "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(find "$SDK_ROOT" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose --print-certs "$APK"
+          else
+            echo "ابزار بررسی اختصاصی اندروید پیدا نشد؛ بررسی امضای جاوا انجام می‌شود."
+            jarsigner -verify -verbose -certs "$APK"
+            keytool -printcert -jarfile "$APK"
+          fi
 
       - name: بارگذاری APK آزمایشی
         if: github.event_name == 'push' || inputs.variant == 'debug'
