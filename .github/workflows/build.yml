@@ -57,7 +57,7 @@ jobs:
           if not package_name:
               for gradle_file in [Path("app/build.gradle"), Path("app/build.gradle.kts")]:
                   if gradle_file.exists():
-                      match = re.search(r'namespace\\s*(?:=\\s*)?["\\']([^"\\']+)["\\']', gradle_file.read_text(encoding="utf-8"))
+                      match = re.search(r'namespace\s*(?:=\s*)?["\']([^"\']+)["\']', gradle_file.read_text(encoding="utf-8"))
                       if match:
                           package_name = match.group(1)
                           break
