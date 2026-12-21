@@ -137,10 +137,6 @@ jobs:
           unset ANDROID_KEYSTORE_BASE64
           gradle --no-daemon -I "$RUNNER_TEMP/signing.init.gradle" :app:assembleRelease
 
-      - name: آماده‌سازی ابزار بررسی امضای اندروید
-        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
-        uses: android-actions/setup-android@v3
-
       - name: نصب ابزار بررسی امضا
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
         run: |
