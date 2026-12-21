@@ -154,10 +154,11 @@ jobs:
         working-directory: project
         run: |
           set -uo pipefail
-          APK="app/build/outputs/apk/release/app-release.apk"
-          echo "مسیر فایل: $APK"
-          if [ ! -s "$APK" ]; then
-            echo "خطا: فایل نسخه نهایی وجود ندارد یا خالی است."
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          echo "مسیر فایل: ${APK:-پیدا نشد}"
+          if [ -z "$APK" ] || [ ! -s "$APK" ]; then
+            echo "خطا: فایل نسخه نهایی در پوشه خروجی پیدا نشد."
+            find app/build/outputs -maxdepth 5 -type f -print || true
             exit 1
           fi
           if [ ! -x "$APKSIGNER_PATH" ]; then
@@ -193,6 +194,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Daftar-Qarardad-APK-release-v2
-          path: project/app/build/outputs/apk/release/app-release.apk
+          path: project/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
