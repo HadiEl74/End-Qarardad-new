@@ -2,6 +2,15 @@ name: Build Daftar Qarardad APK
 
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: نوع خروجی
+        type: choice
+        options:
+          - debug
+          - release
+        default: debug
+        required: true
   push:
     branches:
       - main
@@ -12,88 +21,148 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Checkout
+      - name: دریافت کد مخزن
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
+      - name: استخراج پروژه اندروید
         run: |
+          set -euo pipefail
           mkdir project
           unzip -o "End File.zip" -d project
 
-      - name: Apply latest app interface
+      - name: اعمال آخرین رابط برنامه
         run: |
+          set -euo pipefail
           cp "Daftar-Gharardad-Financial-Fixed.html" project/app/src/main/assets/index.html
           cp "Daftar-Gharardad-Financial-Fixed.html" project/index.html
 
-      - name: Apply one smaller logo to every app location
+      - name: آماده‌سازی نشان‌واره برنامه
         run: |
+          set -euo pipefail
           python -m pip install --quiet pillow
           python - <<'PY'
           import re, base64, json
           from pathlib import Path
           from PIL import Image
+          from io import BytesIO
           html = Path("Daftar-Gharardad-Financial-Fixed.html").read_text(encoding="utf-8")
           m = re.search(r'<img class="brand-mark" src="data:image/png;base64,([^"]+)"', html)
-          if not m:
-              raise SystemExit("Approved logo not found in HTML")
-          raw = base64.b64decode(m.group(1))
-          from io import BytesIO
-          source = Image.open(BytesIO(raw)).convert("RGBA")
+          if not m: raise SystemExit("Approved logo not found in HTML")
+          source = Image.open(BytesIO(base64.b64decode(m.group(1)))).convert("RGBA")
           w, h = source.size
-          # Keep the original canvas, but scale the complete artwork to 80%.
-          art = source.resize((round(w * .80), round(h * .80)), Image.Resampling.LANCZOS)
-          logo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-          logo.alpha_composite(art, ((w-art.width)//2, (h-art.height)//2))
+          art = source.resize((round(w*.80), round(h*.80)), Image.Resampling.LANCZOS)
+          logo = Image.new("RGBA", (w,h), (0,0,0,0))
+          logo.alpha_composite(art, ((w-art.width)//2,(h-art.height)//2))
           project = Path("project")
           assets = project / "app/src/main/assets"
           assets.mkdir(parents=True, exist_ok=True)
-          logo.save(assets / "brand-logo.png", optimize=True)
-          logo.save(project / "brand-logo.png", optimize=True)
+          logo.save(assets/"brand-logo.png", optimize=True)
+          logo.save(project/"brand-logo.png", optimize=True)
           res = project / "app/src/main/res"
-          for density, size in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
-              folder = res / density
-              folder.mkdir(parents=True, exist_ok=True)
-              icon = logo.resize((size,size), Image.Resampling.LANCZOS)
-              icon.save(folder / "ic_launcher.png", optimize=True)
-              icon.save(folder / "ic_launcher_round.png", optimize=True)
-          logo.resize((432,432), Image.Resampling.LANCZOS).save(res / "drawable/ic_launcher_foreground.png", optimize=True)
-          splash_dir = res / "drawable-nodpi"
-          splash_dir.mkdir(parents=True, exist_ok=True)
-          logo.save(splash_dir / "splash_logo.png", optimize=True)
-          manifest = {
-              "name":"دفتر قراردادها","short_name":"قراردادها","start_url":"./index.html",
-              "display":"standalone","background_color":"#f5f6f8","theme_color":"#526F86",
-              "icons":[{"src":"brand-logo.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]
-          }
-          for path in [project / "manifest.json", assets / "manifest.json"]:
-              path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+          for density,size in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
+              folder=res/density; folder.mkdir(parents=True,exist_ok=True)
+              icon=logo.resize((size,size),Image.Resampling.LANCZOS)
+              icon.save(folder/"ic_launcher.png",optimize=True)
+              icon.save(folder/"ic_launcher_round.png",optimize=True)
+          (res/"drawable").mkdir(parents=True,exist_ok=True)
+          logo.resize((432,432),Image.Resampling.LANCZOS).save(res/"drawable/ic_launcher_foreground.png",optimize=True)
+          splash=res/"drawable-nodpi"; splash.mkdir(parents=True,exist_ok=True)
+          logo.save(splash/"splash_logo.png",optimize=True)
+          manifest={"name":"دفتر قراردادها","short_name":"قراردادها","start_url":"./index.html","display":"standalone","background_color":"#f5f6f8","theme_color":"#526F86","icons":[{"src":"brand-logo.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+          for p in [project/"manifest.json",assets/"manifest.json"]:
+              p.write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
           PY
 
-      - name: Set app version
+      - name: تنظیم نسخه برنامه
         working-directory: project
         run: |
-          sed -i "s/versionCode 7/versionCode 7/" app/build.gradle
-          sed -i "s/versionName '2.2.5'/versionName '2.2.5'/" app/build.gradle
-          sed -i "s/versionName '2.2.3'/versionName '2.2.3'/" app/build.gradle
+          set -euo pipefail
+          grep -q "versionCode" app/build.gradle
+          grep -q "versionName" app/build.gradle
 
-      - name: Setup Java
+      - name: راه‌اندازی جاوا
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
+      - name: راه‌اندازی Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
+      - name: ساخت نسخه آزمایشی
+        if: github.event_name == 'push' || inputs.variant == 'debug'
         working-directory: project
-        run: gradle assembleDebug
+        run: gradle --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: ساخت نسخه امضاشده با کلید مالک
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
+        working-directory: project
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/daftar-qarardad-release-v2.jks
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "${{ github.event.repository.default_branch }}"
+          : "${ANDROID_KEYSTORE_BASE64:?Secret ANDROID_KEYSTORE_BASE64 is missing}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Secret ANDROID_KEYSTORE_PASSWORD is missing}"
+          : "${ANDROID_KEY_ALIAS:?Secret ANDROID_KEY_ALIAS is missing}"
+          : "${ANDROID_KEY_PASSWORD:?Secret ANDROID_KEY_PASSWORD is missing}"
+          umask 077
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE" "$RUNNER_TEMP/signing.init.gradle"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+          test -s "$ANDROID_KEYSTORE_FILE"
+          keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          cat > "$RUNNER_TEMP/signing.init.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              allprojects { p ->
+                  def androidExt = p.extensions.findByName('android')
+                  if (androidExt != null) {
+                      def ciSigning = androidExt.signingConfigs.findByName('ciRelease')
+                      if (ciSigning == null) ciSigning = androidExt.signingConfigs.create('ciRelease')
+                      ciSigning.storeFile = new File(System.getenv('ANDROID_KEYSTORE_FILE'))
+                      ciSigning.storePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                      ciSigning.keyAlias = System.getenv('ANDROID_KEY_ALIAS')
+                      ciSigning.keyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+                      androidExt.buildTypes.getByName('release').signingConfig = ciSigning
+                  }
+              }
+          }
+          GRADLE
+          unset ANDROID_KEYSTORE_BASE64
+          gradle --no-daemon -I "$RUNNER_TEMP/signing.init.gradle" :app:assembleRelease
+
+      - name: بررسی امضای نسخه نهایی
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
+        working-directory: project
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+      - name: بارگذاری APK آزمایشی
+        if: github.event_name == 'push' || inputs.variant == 'debug'
         uses: actions/upload-artifact@v4
         with:
-          name: Daftar-Qarardad-APK-v2.2.5
+          name: Daftar-Qarardad-APK-debug
           path: project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: بارگذاری APK نهایی امضاشده
+        if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Daftar-Qarardad-APK-release-v2
+          path: project/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
