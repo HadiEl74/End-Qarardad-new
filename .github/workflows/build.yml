@@ -140,6 +140,8 @@ jobs:
       - name: آماده‌سازی ابزار بررسی امضای اندروید
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: بررسی امضای نسخه نهایی
         if: github.event_name == 'workflow_dispatch' && inputs.variant == 'release'
