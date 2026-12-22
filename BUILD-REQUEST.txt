@@ -1,1 +1,1 @@
-Fix Android system Back button: navigate back inside WebView instead of closing app.
+Android Back now navigates WebView history and returns home instead of exiting when no prior page exists.
