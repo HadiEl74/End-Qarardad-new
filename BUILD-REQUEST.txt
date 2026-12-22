@@ -1,2 +1,2 @@
-Build requested for the latest Daftar Gharardad app interface.
-Build trigger: 2026-12-22
+Build requested after removing duplicate activation form from About page.
+Commit: 0599a557cacea981f2a03ade4c45282e315bdc28
