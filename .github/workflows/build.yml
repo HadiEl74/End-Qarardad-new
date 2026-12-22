@@ -39,6 +39,7 @@ jobs:
           p = Path("project/app/src/main/java/ir/qarardadha/app/MainActivity.java")
           s = p.read_text(encoding="utf-8")
           s = s.replace("public class MainActivity extends Activity {", "public class MainActivity extends Activity {\n  private WebView web;")
+          s = s.replace("  private class BackupBridge {", "  public class BackupBridge {")
           s = s.replace("WebView web = new WebView(this);", "web = new WebView(this);")
           old = "@Override public void onBackPressed() { super.onBackPressed(); }"
           new = """@Override public void onBackPressed() {
