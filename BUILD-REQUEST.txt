@@ -1,2 +1,1 @@
-Build requested after removing duplicate activation form from About page.
-Commit: 0599a557cacea981f2a03ade4c45282e315bdc28
+Fix Android system Back button: navigate back inside WebView instead of closing app.
