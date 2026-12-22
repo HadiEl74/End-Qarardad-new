@@ -85,7 +85,7 @@ jobs:
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.Downloads.DISPLAY_NAME, name);
                     v.put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream");
-                    v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Dartar Qarardad Files/backup");
+                    v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/بک آپ دفتر قرارداد/backup");
                     v.put(MediaStore.Downloads.IS_PENDING, 1);
                     uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                     if (uri == null) return "ERROR:ساخت فایل در پوشه دانلود ممکن نشد";
@@ -99,7 +99,7 @@ jobs:
                   }
                   if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
                     return "ERROR:مجوز ذخیره‌سازی داده نشده است؛ مجوز دسترسی به فایل‌ها را تأیید کن";
-                  File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Dartar Qarardad Files/backup");
+                  File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "بک آپ دفتر قرارداد/backup");
                   if (!dir.exists() && !dir.mkdirs()) return "ERROR:ساخت پوشه پشتیبان ممکن نشد";
                   File file = new File(dir, name);
                   try (FileOutputStream out = new FileOutputStream(file)) { out.write(data); out.flush(); }
