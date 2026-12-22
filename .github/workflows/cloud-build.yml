@@ -38,6 +38,19 @@ jobs:
           unzip -q qarardad_cloud_source.zip -d cloud-src
           test -f cloud-src/qarardad_cloud_project/settings.gradle
           test -f cloud-src/qarardad_cloud_project/app/build.gradle
+      - name: تنظیم شناسه بازگشت ورود گوگل
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('cloud-src/qarardad_cloud_project/app/build.gradle')
+          s=p.read_text()
+          needle="applicationId 'ir.qarardadha.app'"
+          replacement=needle+"\n        manifestPlaceholders = [appAuthRedirectScheme: 'com.googleusercontent.apps.856240130463-h4m67bkbsft1qlt9di5qgvec9jcum7r6']"
+          if 'manifestPlaceholders' not in s:
+              assert needle in s
+              s=s.replace(needle,replacement,1)
+              p.write_text(s)
+          PY
       - name: بررسی جاوااسکریپت
         run: |
           python3 - <<'PY'
