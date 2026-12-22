@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - main
+      - free-google-account-security
 
 permissions:
   contents: read
@@ -75,6 +76,19 @@ jobs:
               p.write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
           PY
 
+      - name: بررسی ساختار پروژه اندروید
+        working-directory: project
+        run: |
+          set -euo pipefail
+          echo '--- MANIFEST ---'
+          sed -n '1,220p' app/src/main/AndroidManifest.xml
+          echo '--- APP GRADLE ---'
+          for f in app/build.gradle app/build.gradle.kts build.gradle settings.gradle gradle/libs.versions.toml; do
+            if [ -f "$f" ]; then echo "--- $f ---"; sed -n '1,240p' "$f"; fi
+          done
+          echo '--- JAVA/KOTLIN SOURCES ---'
+          find app/src/main -type f \( -name '*.java' -o -name '*.kt' -o -name '*.xml' \) | sort | head -200
+
       - name: تنظیم نسخه برنامه
         working-directory: project
         run: |
@@ -99,7 +113,7 @@ jobs:
         run: gradle --no-daemon assembleDebug
 
       - name: ساخت نسخه امضاشده با کلید مالک
-        if: (github.event_name == 'push' || inputs.variant == 'release')
+        if: ((github.event_name == 'push' && github.ref_name == github.event.repository.default_branch) || inputs.variant == 'release')
         working-directory: project
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
