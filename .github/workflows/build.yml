@@ -31,6 +31,32 @@ jobs:
           set -euo pipefail
           mkdir project
           unzip -o "End File.zip" -d project
+      - name: اصلاح دکمه برگشت اندروید
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("project/app/src/main/java/ir/qarardadha/app/MainActivity.java")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace("public class MainActivity extends Activity {", "public class MainActivity extends Activity {\n  private WebView web;")
+          s = s.replace("WebView web = new WebView(this);", "web = new WebView(this);")
+          old = "@Override public void onBackPressed() { super.onBackPressed(); }"
+          new = """@Override public void onBackPressed() {
+              if (web != null) {
+                  if (web.canGoBack()) {
+                      web.goBack();
+                      return;
+                  }
+                  web.evaluateJavascript("if(typeof go==='function'){go('home',false)}", null);
+                  return;
+              }
+              super.onBackPressed();
+          }"""
+          if old not in s:
+              raise SystemExit("الگوی دکمه برگشت در فایل اندروید پیدا نشد")
+          s = s.replace(old, new)
+          p.write_text(s, encoding="utf-8")
+          PY
       - name: بارگذاری سورس اندروید برای بررسی دکمه برگشت
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
