@@ -1,0 +1,58 @@
+name: ساخت آزمایشی نسخه ابری دفتر قراردادها
+on:
+  push:
+    branches:
+      - cloud-backup-226
+    paths:
+      - 'qarardad_cloud_source.zip'
+      - '.github/workflows/cloud-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: دریافت فایل‌ها
+        uses: actions/checkout@v4
+      - name: آماده‌سازی جاوا
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: آماده‌سازی Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: آماده‌سازی ابزار اندروید
+        uses: android-actions/setup-android@v3
+      - name: نصب بسته‌های اندروید
+        run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+      - name: استخراج پروژه ابری
+        run: |
+          set -euo pipefail
+          unzip -q qarardad_cloud_source.zip -d cloud-src
+          test -f cloud-src/qarardad_cloud_project/settings.gradle
+          test -f cloud-src/qarardad_cloud_project/app/build.gradle
+      - name: بررسی جاوااسکریپت
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p=Path('cloud-src/qarardad_cloud_project/app/src/main/assets/index.html')
+          html=p.read_text(encoding='utf-8')
+          scripts=re.findall(r'<script[^>]*>(.*?)</script>',html,re.S)
+          Path('/tmp/qarardad.js').write_text('\n'.join(scripts),encoding='utf-8')
+          PY
+          node --check /tmp/qarardad.js
+      - name: ساخت APK آزمایشی
+        working-directory: cloud-src/qarardad_cloud_project
+        run: gradle --no-daemon :app:assembleDebug
+      - name: بارگذاری APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: daftar-qarardadha-cloud-226-debug
+          path: cloud-src/qarardad_cloud_project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
