@@ -61,8 +61,7 @@ jobs:
                           if gradle_line.strip().startswith("namespace"):
                               package_name = gradle_line.split("=", 1)[-1].strip().strip('"').strip("'")
                               break
-                      if match:
-                          package_name = match.group(1)
+                      if package_name:
                           break
           if not package_name:
               raise SystemExit("شناسه بسته اندروید پیدا نشد.")
