@@ -193,6 +193,19 @@ jobs:
           cp "Daftar-Gharardad-Financial-Fixed.html" project/app/src/main/assets/index.html
           cp "Daftar-Gharardad-Financial-Fixed.html" project/index.html
 
+      - name: افزودن فونت وزیر به‌صورت محلی
+        run: |
+          set -euo pipefail
+          mkdir -p project/app/src/main/assets/fonts project/fonts
+          curl -fL --retry 3 "https://raw.githubusercontent.com/JohnAdib/vazir-font/master/dist/Vazir.woff2" -o project/app/src/main/assets/fonts/Vazir.woff2
+          curl -fL --retry 3 "https://raw.githubusercontent.com/JohnAdib/vazir-font/master/dist/Vazir-Medium.woff2" -o project/app/src/main/assets/fonts/Vazir-Medium.woff2
+          curl -fL --retry 3 "https://raw.githubusercontent.com/JohnAdib/vazir-font/master/dist/Vazir-Bold.woff2" -o project/app/src/main/assets/fonts/Vazir-Bold.woff2
+          curl -fL --retry 3 "https://raw.githubusercontent.com/JohnAdib/vazir-font/master/OFL.txt" -o project/app/src/main/assets/fonts/OFL.txt
+          cp project/app/src/main/assets/fonts/* project/fonts/
+          test -s project/app/src/main/assets/fonts/Vazir.woff2
+          test -s project/app/src/main/assets/fonts/Vazir-Medium.woff2
+          test -s project/app/src/main/assets/fonts/Vazir-Bold.woff2
+
       - name: آماده‌سازی پروژه بدون قفل فروشگاهی
         run: echo "نسخه آزمایشی بدون محدودیت نصب فروشگاهی ساخته می‌شود."
 
