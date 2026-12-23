@@ -197,7 +197,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p project/app/src/main/assets/fonts project/fonts
-          curl -fL --retry 3 "https://raw.githubusercontent.com/JohnAdib/vazir-font/master/dist/Vazir.woff2" -o project/app/src/main/assets/fonts/Vazir.woff2
+          curl -fL --retry 3 "https://raw.githubusercontent.com/JohnAdib/vazir-font/master/dist/Vazir-Regular.woff2" -o project/app/src/main/assets/fonts/Vazir.woff2
           curl -fL --retry 3 "https://raw.githubusercontent.com/JohnAdib/vazir-font/master/dist/Vazir-Medium.woff2" -o project/app/src/main/assets/fonts/Vazir-Medium.woff2
           curl -fL --retry 3 "https://raw.githubusercontent.com/JohnAdib/vazir-font/master/dist/Vazir-Bold.woff2" -o project/app/src/main/assets/fonts/Vazir-Bold.woff2
           curl -fL --retry 3 "https://raw.githubusercontent.com/JohnAdib/vazir-font/master/OFL.txt" -o project/app/src/main/assets/fonts/OFL.txt
