@@ -179,14 +179,6 @@ jobs:
               s=s.replace('<uses-permission android:name="android.permission.INTERNET"/>','<uses-permission android:name="android.permission.INTERNET"/>\n  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>')
           p.write_text(s,encoding="utf-8")
           PY
-      - name: بارگذاری سورس اندروید برای بررسی دکمه برگشت
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Daftar-Qarardad-Android-Source
-          path: project/
-          retention-days: 1
-
       - name: اعمال آخرین رابط برنامه
         run: |
           set -euo pipefail
@@ -245,6 +237,21 @@ jobs:
           for p in [project/"manifest.json",assets/"manifest.json"]:
               p.write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
           PY
+
+      - name: بسته‌بندی سورس کامل و مستقل
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          cd project
+          zip -qr ../Daftar-Qarardad-Full-Source.zip .
+      - name: بارگذاری سورس کامل
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Daftar-Qarardad-Full-Source
+          path: Daftar-Qarardad-Full-Source.zip
+          if-no-files-found: error
+          retention-days: 7
 
       - name: تنظیم نسخه برنامه
         working-directory: project
